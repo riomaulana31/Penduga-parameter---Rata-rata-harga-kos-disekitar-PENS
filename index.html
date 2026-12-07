@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pendugaan Rata-rata Harga Kos Sekitar PENS Surabaya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="#konten-utama" class="skip-link">Langsung ke konten utama</a>
+
+  <header class="kepala-halaman">
+    <div class="wadah kepala-flex">
+      <div class="identitas-proyek">
+        <h1>Pendugaan Rata-rata Harga Kos di Sekitar PENS Surabaya</h1>
+        <p class="subjudul">Analisis penduga titik dan selang kepercayaan harga kos bulanan di kawasan Keputih, Gebang, dan Sukolilo.</p>
+      </div>
+      <div class="status-sumber-data" id="banner-sumber-data" role="status" aria-live="polite">
+        <span class="label-sumber">Sumber data aktif</span>
+        <strong>Data contoh (dummy, 90 kos)</strong>
+        <span class="sub-sumber">Ganti dengan data survei melalui unggah CSV di tab Data.</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="navigasi-tab" aria-label="Navigasi analisis statistik">
+    <div class="wadah">
+      <div class="daftar-tab" role="tablist" aria-label="Bagian analisis">
+        <button type="button" role="tab" id="tab-selang" aria-selected="true" aria-controls="panel-selang" class="tombol-tab aktif">Selang Kepercayaan</button>
+        <button type="button" role="tab" id="tab-ringkasan" aria-selected="false" aria-controls="panel-ringkasan" tabindex="-1" class="tombol-tab">Ringkasan</button>
+        <button type="button" role="tab" id="tab-data" aria-selected="false" aria-controls="panel-data" tabindex="-1" class="tombol-tab">Data</button>
+        <button type="button" role="tab" id="tab-simulator" aria-selected="false" aria-controls="panel-simulator" tabindex="-1" class="tombol-tab">Simulator</button>
+        <button type="button" role="tab" id="tab-rumus" aria-selected="false" aria-controls="panel-rumus" tabindex="-1" class="tombol-tab">Rumus</button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="konten-utama" class="wadah konten-utama">
+    <!-- TAB 1: SELANG KEPERCAYAAN -->
+    <section id="panel-selang" role="tabpanel" aria-labelledby="tab-selang" class="panel-tab">
+      <div class="bilah-kontrol-utama" aria-label="Pengaturan selang kepercayaan">
+        <div class="grup-kontrol">
+          <span class="label-grup" id="label-segmen-tingkat">Tingkat kepercayaan</span>
+          <div class="kontrol-segmen" role="group" aria-labelledby="label-segmen-tingkat" id="segmen-tingkat">
+            <button type="button" class="tombol-segmen" data-tingkat="0.90" aria-pressed="false">90%</button>
+            <button type="button" class="tombol-segmen aktif" data-tingkat="0.95" aria-pressed="true">95%</button>
+            <button type="button" class="tombol-segmen" data-tingkat="0.99" aria-pressed="false">99%</button>
+          </div>
+        </div>
+
+        <div class="grup-kontrol">
+          <label for="pilih-kelompok">Kelompok pembanding</label>
+          <select id="pilih-kelompok">
+            <option value="fasilitas" selected>Fasilitas (AC vs non-AC)</option>
+            <option value="subarea">Subarea (Keputih, Gebang, Sukolilo)</option>
+            <option value="tipe">Tipe (putra, putri, campur)</option>
+          </select>
+        </div>
+
+        <div class="grup-kontrol">
+          <span class="label-grup" id="label-segmen-metode">Metode pendugaan</span>
+          <div class="kontrol-segmen" role="group" aria-labelledby="label-segmen-metode" id="segmen-metode">
+            <button type="button" class="tombol-segmen aktif" data-metode="t" aria-pressed="true">t-Student (σ tak diketahui)</button>
+            <button type="button" class="tombol-segmen" data-metode="Z" aria-pressed="false">Uji Z (σ diketahui)</button>
+          </div>
+        </div>
+
+        <div class="grup-kontrol" id="wadah-sigma-manual" hidden>
+          <label for="input-sigma-manual">Nilai σ populasi (Rp)</label>
+          <input type="number" id="input-sigma-manual" min="1000" step="10000" value="250000">
+        </div>
+
+        <div class="grup-kontrol aksi-kontrol">
+          <button type="button" id="tombol-unduh-hasil" class="tombol-sekunder">Unduh hasil (CSV)</button>
+        </div>
+      </div>
+
+      <div id="pesan-selang-error" class="kotak-status status-error" role="alert" hidden></div>
+      <div id="peringatan-sampel-kecil" class="kotak-status status-peringatan" role="status" hidden></div>
+
+      <div class="kartu-grafik">
+        <div class="kepala-kartu">
+          <div>
+            <h2>Grafik Selang Kepercayaan Rata-rata Harga Kos</h2>
+            <p class="keterangan-kecil">Arahkan kursor atau fokus keyboard pada garis selang untuk melihat rincian angka.</p>
+          </div>
+          <div class="legenda-dan-aksi">
+            <div class="legenda-selang" aria-hidden="true">
+              <span class="item-legenda"><span class="contoh-titik"></span> Penduga x&#772;</span>
+              <span class="item-legenda"><span class="contoh-garis"></span> Selang kepercayaan</span>
+            </div>
+            <button type="button" id="tombol-langkah" class="tombol-aksen" aria-expanded="false" aria-controls="panel-langkah-hitungan">Lihat langkah hitungan</button>
+          </div>
+        </div>
+        <div class="wadah-svg" id="wadah-grafik-selang">
+          <svg id="svg-grafik-selang" class="grafik-svg" role="img" aria-label="Grafik selang kepercayaan harga kos per kelompok"></svg>
+          <div id="tooltip-selang" class="tooltip-grafik" role="tooltip" hidden></div>
+        </div>
+      </div>
+
+      <section id="panel-langkah-hitungan" class="kartu-panel panel-langkah" hidden>
+        <div class="kepala-kartu">
+          <h2>Langkah Hitungan Rinci</h2>
+          <div class="grup-kontrol-sebaris">
+            <label for="pilih-kelompok-langkah">Kelompok:</label>
+            <select id="pilih-kelompok-langkah"></select>
+          </div>
+        </div>
+        <p class="keterangan-kecil">Sorot atau fokuskan salah satu langkah untuk menandai komponen terkait pada grafik di atas.</p>
+        <ol id="daftar-langkah-hitungan" class="daftar-langkah"></ol>
+      </section>
+
+      <div class="tata-letak-dua-kolom">
+        <section class="kartu-panel">
+          <h2>Tabel Hasil Selang Kepercayaan</h2>
+          <div class="tabel-bungkus">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kelompok</th>
+                  <th class="kolom-angka">n</th>
+                  <th class="kolom-angka">x&#772; (Rata-rata)</th>
+                  <th class="kolom-angka">s (Simp. Baku)</th>
+                  <th class="kolom-angka">Nilai Kritis</th>
+                  <th class="kolom-angka">Margin Error</th>
+                  <th class="kolom-angka">Batas Bawah</th>
+                  <th class="kolom-angka">Batas Atas</th>
+                </tr>
+              </thead>
+              <tbody id="tabel-hasil-selang"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="kartu-panel">
+          <h2>Interpretasi dan Perbandingan</h2>
+          <div id="daftar-interpretasi" class="daftar-interpretasi"></div>
+          <div id="indikasi-perbandingan" class="kotak-perbandingan"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 2: RINGKASAN -->
+    <section id="panel-ringkasan" role="tabpanel" aria-labelledby="tab-ringkasan" class="panel-tab" hidden>
+      <div class="kisi-metrik" id="kisi-metrik-ringkasan">
+        <div class="kartu-metrik">
+          <span class="label-metrik">Jumlah Sampel (n)</span>
+          <strong class="nilai-metrik angka" id="metrik-n">-</strong>
+        </div>
+        <div class="kartu-metrik">
+          <span class="label-metrik">Rata-rata (x&#772;)</span>
+          <strong class="nilai-metrik angka" id="metrik-rata">-</strong>
+        </div>
+        <div class="kartu-metrik">
+          <span class="label-metrik">Simpangan Baku (s)</span>
+          <strong class="nilai-metrik angka" id="metrik-s">-</strong>
+        </div>
+        <div class="kartu-metrik">
+          <span class="label-metrik">Rentang Harga (Min - Maks)</span>
+          <strong class="nilai-metrik angka" id="metrik-rentang">-</strong>
+        </div>
+      </div>
+
+      <div id="catatan-kemencengan" class="kotak-status status-info" hidden></div>
+
+      <div class="kartu-grafik">
+        <div class="kepala-kartu">
+          <div>
+            <h2>Histogram Sebaran Harga Kos</h2>
+            <p class="keterangan-kecil">Arahkan kursor pada batang untuk melihat rentang harga dan jumlah kos.</p>
+          </div>
+          <div class="grup-kontrol-sebaris">
+            <label for="slider-lebar-kelas">Lebar kelas: <strong id="label-lebar-kelas" class="angka">Rp200.000</strong></label>
+            <input type="range" id="slider-lebar-kelas" min="100000" max="400000" step="50000" value="200000">
+          </div>
+        </div>
+        <div class="wadah-svg" id="wadah-histogram">
+          <svg id="svg-histogram" class="grafik-svg" role="img" aria-label="Histogram sebaran harga kos per bulan"></svg>
+          <div id="tooltip-histogram" class="tooltip-grafik" role="tooltip" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATA -->
+    <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" class="panel-tab" hidden>
+      <div class="kartu-panel">
+        <div class="kepala-kartu">
+          <div>
+            <h2>Unggah Data Survei (CSV)</h2>
+            <p class="keterangan-kecil">Kolom wajib: <code>id, subarea, harga_per_bulan, tipe, fasilitas, jarak_kampus_m</code>.</p>
+          </div>
+          <div class="grup-aksi-csv">
+            <button type="button" id="tombol-unduh-template" class="tombol-sekunder">Unduh template CSV</button>
+            <button type="button" id="tombol-reset-dummy" class="tombol-sekunder">Kembalikan data contoh</button>
+          </div>
+        </div>
+
+        <div id="zona-unggah-csv" class="zona-unggah">
+          <label for="input-file-csv" class="label-unggah">Pilih berkas CSV atau seret ke area ini</label>
+          <input type="file" id="input-file-csv" accept=".csv,text/csv">
+        </div>
+        <div id="status-unggah-csv" class="kotak-status" role="status" aria-live="polite" hidden></div>
+      </div>
+
+      <div class="kartu-panel">
+        <h2>Filter dan Daftar Data Kos</h2>
+        <div class="bilah-kontrol">
+          <div class="grup-kontrol">
+            <label for="filter-subarea">Subarea</label>
+            <select id="filter-subarea">
+              <option value="semua">Semua subarea</option>
+            </select>
+          </div>
+          <div class="grup-kontrol">
+            <label for="filter-tipe">Tipe kos</label>
+            <select id="filter-tipe">
+              <option value="semua">Semua tipe</option>
+            </select>
+          </div>
+          <div class="grup-kontrol">
+            <label for="filter-fasilitas">Fasilitas</label>
+            <select id="filter-fasilitas">
+              <option value="semua">Semua fasilitas</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="jumlah-baris-filter" class="keterangan-kecil" aria-live="polite"></p>
+        <div id="pesan-data-kosong" class="kotak-status status-info" hidden>
+          Tidak ada baris data yang cocok dengan filter saat ini.
+        </div>
+
+        <div class="tabel-bungkus">
+          <table>
+            <thead>
+              <tr>
+                <th><button type="button" class="tombol-urut" data-kolom="id">ID</button></th>
+                <th><button type="button" class="tombol-urut" data-kolom="subarea">Subarea</button></th>
+                <th><button type="button" class="tombol-urut" data-kolom="harga_per_bulan">Harga / Bulan</button></th>
+                <th><button type="button" class="tombol-urut" data-kolom="tipe">Tipe</button></th>
+                <th><button type="button" class="tombol-urut" data-kolom="fasilitas">Fasilitas</button></th>
+                <th><button type="button" class="tombol-urut" data-kolom="jarak_kampus_m">Jarak Kampus (m)</button></th>
+              </tr>
+            </thead>
+            <tbody id="tabel-isi-data"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SIMULATOR -->
+    <section id="panel-simulator" role="tabpanel" aria-labelledby="tab-simulator" class="panel-tab" hidden>
+      <div class="kartu-panel">
+        <h2>Simulator Selang Kepercayaan (100 Sampel Acak)</h2>
+        <p class="keterangan-kecil">Simulasi membangkitkan sampel berdistribusi Normal dengan metode Box-Muller dan menghitung selang t-Student. Hijau memuat μ, merah meleset.</p>
+
+        <div class="bilah-kontrol">
+          <div class="grup-kontrol">
+            <label for="sim-mu">μ populasi buatan (Rp)</label>
+            <input type="number" id="sim-mu" min="300000" step="50000" value="1000000">
+          </div>
+          <div class="grup-kontrol">
+            <label for="sim-sigma">σ populasi buatan (Rp)</label>
+            <input type="number" id="sim-sigma" min="10000" step="25000" value="200000">
+          </div>
+          <div class="grup-kontrol">
+            <label for="sim-n">Ukuran sampel (n): <strong id="label-sim-n" class="angka">25</strong></label>
+            <input type="range" id="sim-n" min="5" max="60" step="1" value="25">
+          </div>
+          <div class="grup-kontrol">
+            <label for="sim-tingkat">Tingkat kepercayaan: <strong id="label-sim-tingkat" class="angka">95%</strong></label>
+            <input type="range" id="sim-tingkat" min="90" max="99" step="1" value="95">
+          </div>
+        </div>
+
+        <div class="baris-aksi-sim">
+          <button type="button" id="tombol-sim-ulang" class="tombol-aksen">Jalankan ulang 100 selang</button>
+          <div class="penghitung-sim angka" id="penghitung-sim-live" aria-live="polite">0 dari 100 memuat μ</div>
+        </div>
+
+        <div class="wadah-svg">
+          <svg id="svg-simulator" class="grafik-svg" role="img" aria-label="Simulasi 100 selang kepercayaan"></svg>
+        </div>
+
+        <div id="detail-selang-sim" class="kotak-perbandingan">
+          Klik atau tekan Enter pada salah satu garis selang (terutama yang berwarna merah) untuk melihat rincian sampelnya.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: RUMUS -->
+    <section id="panel-rumus" role="tabpanel" aria-labelledby="tab-rumus" class="panel-tab" hidden>
+      <div class="tata-letak-dua-kolom">
+        <article class="kartu-panel">
+          <h2>Rumus Pendugaan Parameter</h2>
+          <div class="blok-rumus">
+            <h3>1. Penduga Titik</h3>
+            <p>Rata-rata sampel dan simpangan baku sampel (pembagi <code>n - 1</code>):</p>
+            <div class="rumus-math">
+              <math display="block">
+                <mrow>
+                  <mover><mi>x</mi><mo>¯</mo></mover>
+                  <mo>=</mo>
+                  <mfrac><mn>1</mn><mi>n</mi></mfrac>
+                  <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+                  <msub><mi>x</mi><mi>i</mi></msub>
+                </mrow>
+                <mo>,</mo>
+                <mspace width="1.2em"/>
+                <mrow>
+                  <mi>s</mi>
+                  <mo>=</mo>
+                  <msqrt>
+                    <mfrac>
+                      <mrow><mo>∑</mo><msup><mrow><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>-</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+                      <mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow>
+                    </mfrac>
+                  </msqrt>
+                </mrow>
+              </math>
+            </div>
+          </div>
+
+          <div class="blok-rumus">
+            <h3>2. Selang Kepercayaan Rata-rata (σ diketahui, Uji Z)</h3>
+            <div class="rumus-math">
+              <math display="block">
+                <mrow>
+                  <mover><mi>x</mi><mo>¯</mo></mover>
+                  <mo>±</mo>
+                  <msub><mi>Z</mi><mrow><mi>α</mi><mo>/</mo><mn>2</mn></mrow></msub>
+                  <mo>·</mo>
+                  <mfrac><mi>σ</mi><msqrt><mi>n</mi></msqrt></mfrac>
+                </mrow>
+              </math>
+            </div>
+          </div>
+
+          <div class="blok-rumus">
+            <h3>3. Selang Kepercayaan Rata-rata (σ tidak diketahui, t-Student)</h3>
+            <div class="rumus-math">
+              <math display="block">
+                <mrow>
+                  <mover><mi>x</mi><mo>¯</mo></mover>
+                  <mo>±</mo>
+                  <msub><mi>t</mi><mrow><mi>α</mi><mo>/</mo><mn>2</mn><mo>,</mo><mi>v</mi></mrow></msub>
+                  <mo>·</mo>
+                  <mfrac><mi>s</mi><msqrt><mi>n</mi></msqrt></mfrac>
+                </mrow>
+                <mo>,</mo>
+                <mspace width="1em"/>
+                <mrow><mi>v</mi><mo>=</mo><mi>n</mi><mo>-</mo><mn>1</mn></mrow>
+              </math>
+            </div>
+          </div>
+        </article>
+
+        <article class="kartu-panel">
+          <h2>Kapan Memakai Z vs t-Student</h2>
+          <ul class="daftar-penjelasan">
+            <li><strong>Metode Z:</strong> dipakai jika simpangan baku populasi (σ) benar-benar diketahui.</li>
+            <li><strong>Metode t-Student:</strong> dipakai pada survei lapangan ketika σ tidak diketahui dan diduga memakai simpangan baku sampel (s).</li>
+          </ul>
+
+          <h2>Arti α dan Tingkat Kepercayaan</h2>
+          <p>Jika tingkat kepercayaan adalah 95%, maka α = 0,05. Apabila pengambilan sampel diulang berkali-kali, sekitar 95% selang yang terbentuk akan memuat rata-rata populasi μ yang sebenarnya.</p>
+
+          <h2>Keterbatasan Analisis</h2>
+          <ul class="daftar-penjelasan">
+            <li>Tumpang tindih dua selang hanya memberi indikasi awal yang kasar, bukan uji hipotesis dua sampel formal.</li>
+            <li>Data bawaan adalah data contoh (dummy) sebelum diganti dengan data survei lapangan.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="kaki-halaman">
+    <div class="wadah">
+      <p>Proyek UAS Statistik &amp; Probabilitas.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+  <script src="js/estimasi.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/csv.js"></script>
+  <script src="js/grafik.js"></script>
+  <script src="js/simulator.js"></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Uji Otomatis Fungsi Statistik: Penduga Parameter</title>
+  <style>
+    body {
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+      background-color: #FAF8F4;
+      color: #0B1F4B;
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .wadah {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid #D8D3C8;
+      border-top: 3px solid #F2C200;
+      border-radius: 6px;
+      padding: 24px;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.5rem;
+    }
+    .ringkasan {
+      padding: 12px 16px;
+      border-radius: 4px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      border: 1px solid #D8D3C8;
+    }
+    .ringkasan.lulus {
+      background: #EDF7F1;
+      color: #136F43;
+      border-color: #136F43;
+    }
+    .ringkasan.gagal {
+      background: #FDF2F2;
+      color: #B42318;
+      border-color: #B42318;
+    }
+    .tabel-bungkus {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #D8D3C8;
+      text-align: left;
+    }
+    th {
+      background: #F2EFE8;
+    }
+    .angka {
+      font-family: "IBM Plex Mono", Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-pass {
+      color: #136F43;
+      font-weight: 700;
+    }
+    .status-fail {
+      color: #B42318;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main class="wadah">
+    <h1>Uji Otomatis Fungsi Statistik (estimasi.js)</h1>
+    <div id="ringkasan" class="ringkasan">Menjalankan pengujian...</div>
+    <div class="tabel-bungkus">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Uji</th>
+            <th>Nilai Terukur</th>
+            <th>Ekspektasi</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="hasil-uji"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="js/estimasi.js"></script>
+  <script>
+    (function () {
+      const E = window.Estimasi;
+      const daftarUji = [];
+
+      function hampirSama(a, b, tol) {
+        return Math.abs(a - b) <= tol;
+      }
+
+      // 1. Contoh Z dari slide dosen: x̄=3.6, σ=0.3, n=36, 95%
+      const hasilZ = E.selangZ(3.6, 0.3, 36, 0.95);
+      daftarUji.push({
+        nama: 'Contoh Z slide dosen (nilai kritis Z 95%)',
+        terukur: hasilZ.nilaiKritis.toFixed(4),
+        ekspektasi: '1.9600 (±0.001)',
+        lulus: hampirSama(hasilZ.nilaiKritis, 1.96, 0.001)
+      });
+      daftarUji.push({
+        nama: 'Contoh Z slide dosen (margin error)',
+        terukur: hasilZ.margin.toFixed(4),
+        ekspektasi: '0.0980 (±0.001)',
+        lulus: hampirSama(hasilZ.margin, 0.098, 0.001)
+      });
+      daftarUji.push({
+        nama: 'Contoh Z slide dosen (selang 3.50 sampai 3.70)',
+        terukur: hasilZ.bawah.toFixed(2) + ' s.d. ' + hasilZ.atas.toFixed(2),
+        ekspektasi: '3.50 s.d. 3.70',
+        lulus: hampirSama(hasilZ.bawah, 3.502, 0.005) && hampirSama(hasilZ.atas, 3.698, 0.005)
+      });
+
+      // 2. Contoh t dari slide dosen: [9.8, 10.2, 10.4, 9.8, 10, 10.2, 9.6], 95%
+      const dataSlide = [9.8, 10.2, 10.4, 9.8, 10, 10.2, 9.6];
+      const titikSlide = E.pendugaTitik(dataSlide);
+      const hasilT = E.selangT(titikSlide.rataRata, titikSlide.simpanganBaku, titikSlide.n, 0.95);
+      daftarUji.push({
+        nama: 'Contoh t slide dosen (rata-rata x̄)',
+        terukur: titikSlide.rataRata.toFixed(4),
+        ekspektasi: '10.0000',
+        lulus: hampirSama(titikSlide.rataRata, 10, 1e-6)
+      });
+      daftarUji.push({
+        nama: 'Contoh t slide dosen (simpangan baku s)',
+        terukur: titikSlide.simpanganBaku.toFixed(4),
+        ekspektasi: '0.2828 (±0.002)',
+        lulus: hampirSama(titikSlide.simpanganBaku, 0.28284, 0.002)
+      });
+      daftarUji.push({
+        nama: 'Contoh t slide dosen (nilai kritis t, v=6)',
+        terukur: hasilT.nilaiKritis.toFixed(4),
+        ekspektasi: '2.4469 (±0.001)',
+        lulus: hampirSama(hasilT.nilaiKritis, 2.4469, 0.001)
+      });
+      daftarUji.push({
+        nama: 'Contoh t slide dosen (selang 9.74 sampai 10.26)',
+        terukur: hasilT.bawah.toFixed(2) + ' s.d. ' + hasilT.atas.toFixed(2),
+        ekspektasi: '9.74 s.d. 10.26',
+        lulus: hampirSama(hasilT.bawah, 9.738, 0.01) && hampirSama(hasilT.atas, 10.262, 0.01)
+      });
+
+      // 3. nilaiZ untuk 90%, 95%, 99%
+      daftarUji.push({
+        nama: 'nilaiZ(0.90)',
+        terukur: E.nilaiZ(0.90).toFixed(6),
+        ekspektasi: '1.644854 (±0.0005)',
+        lulus: hampirSama(E.nilaiZ(0.90), 1.644854, 0.0005)
+      });
+      daftarUji.push({
+        nama: 'nilaiZ(0.95)',
+        terukur: E.nilaiZ(0.95).toFixed(6),
+        ekspektasi: '1.959964 (±0.0005)',
+        lulus: hampirSama(E.nilaiZ(0.95), 1.959964, 0.0005)
+      });
+      daftarUji.push({
+        nama: 'nilaiZ(0.99)',
+        terukur: E.nilaiZ(0.99).toFixed(6),
+        ekspektasi: '2.575829 (±0.0005)',
+        lulus: hampirSama(E.nilaiZ(0.99), 2.575829, 0.0005)
+      });
+
+      // 4. nilaiT untuk v=6, v=29, v=1000 pada 95% (akurasi >= 6 desimal)
+      daftarUji.push({
+        nama: 'nilaiT(0.95, v=6)',
+        terukur: E.nilaiT(0.95, 6).toFixed(6),
+        ekspektasi: '2.446912 (±0.000001)',
+        lulus: hampirSama(E.nilaiT(0.95, 6), 2.446912, 0.000002)
+      });
+      daftarUji.push({
+        nama: 'nilaiT(0.95, v=29)',
+        terukur: E.nilaiT(0.95, 29).toFixed(6),
+        ekspektasi: '2.045230 (±0.000001)',
+        lulus: hampirSama(E.nilaiT(0.95, 29), 2.045230, 0.000002)
+      });
+      daftarUji.push({
+        nama: 'nilaiT(0.95, v=1000)',
+        terukur: E.nilaiT(0.95, 1000).toFixed(6),
+        ekspektasi: '1.962339 (±0.000001)',
+        lulus: hampirSama(E.nilaiT(0.95, 1000), 1.962339, 0.000002)
+      });
+
+      // 5. Lebar selang: 99% > 95% > 90%
+      const s90 = E.selangT(1000000, 150000, 30, 0.90);
+      const s95 = E.selangT(1000000, 150000, 30, 0.95);
+      const s99 = E.selangT(1000000, 150000, 30, 0.99);
+      const l90 = s90.atas - s90.bawah;
+      const l95 = s95.atas - s95.bawah;
+      const l99 = s99.atas - s99.bawah;
+      daftarUji.push({
+        nama: 'Lebar selang 99% > 95% > 90%',
+        terukur: Math.round(l99) + ' > ' + Math.round(l95) + ' > ' + Math.round(l90),
+        ekspektasi: '99% paling lebar',
+        lulus: l99 > l95 && l95 > l90
+      });
+
+      // 6. Selang makin sempit ketika n membesar
+      const n15 = E.selangT(1000000, 150000, 15, 0.95);
+      const n60 = E.selangT(1000000, 150000, 60, 0.95);
+      const ln15 = n15.atas - n15.bawah;
+      const ln60 = n60.atas - n60.bawah;
+      daftarUji.push({
+        nama: 'Selang makin sempit saat n membesar (n=60 < n=15)',
+        terukur: Math.round(ln60) + ' < ' + Math.round(ln15),
+        ekspektasi: 'lebar(n=60) < lebar(n=15)',
+        lulus: ln60 < ln15
+      });
+
+      // 7. formatRupiah & buatInterpretasi
+      const teksRupiah = E.formatRupiah(1050000);
+      const kalimat = E.buatInterpretasi('AC', 0.95, 1050000, 1230000);
+      daftarUji.push({
+        nama: 'formatRupiah(1050000) dan buatInterpretasi',
+        terukur: teksRupiah,
+        ekspektasi: 'Rp1.050.000',
+        lulus: teksRupiah === 'Rp1.050.000' && kalimat.indexOf('95%') !== -1
+      });
+
+      const tbody = document.getElementById('hasil-uji');
+      let jumlahLulus = 0;
+      for (let i = 0; i < daftarUji.length; i++) {
+        const u = daftarUji[i];
+        if (u.lulus) jumlahLulus++;
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + u.nama + '</td>' +
+          '<td class="angka">' + u.terukur + '</td>' +
+          '<td class="angka">' + u.ekspektasi + '</td>' +
+          '<td class="' + (u.lulus ? 'status-pass' : 'status-fail') + '">' +
+          (u.lulus ? 'PASS' : 'FAIL') + '</td>';
+        tbody.appendChild(tr);
+      }
+
+      const ringkasan = document.getElementById('ringkasan');
+      const semuaLulus = jumlahLulus === daftarUji.length;
+      ringkasan.className = 'ringkasan ' + (semuaLulus ? 'lulus' : 'gagal');
+      ringkasan.textContent = jumlahLulus + ' dari ' + daftarUji.length + ' pengujian LULUS (' +
+        (semuaLulus ? 'PASS' : 'FAIL') + ').';
+    })();
+  </script>
+</body>
+</html>
